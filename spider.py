@@ -1,7 +1,4 @@
 # -*- coding: utf-8 -*-
-import os
-import uuid
-import time
 from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.chrome.options import Options
@@ -12,9 +9,7 @@ from bs4 import BeautifulSoup
 import re
 
 class UniversalScraper:
-    def __init__(self, urls=None, file_path=None):
-        self.saved_urls_file = 'saved_urls.txt'
-        self.user_data_dir = f"/tmp/chrome_{uuid.uuid4().hex}"
+        def __init__(self, urls=None, file_path=None):
         self.driver = self.setup_driver()
         self.urls = urls if urls else []
         self.file_path = file_path
