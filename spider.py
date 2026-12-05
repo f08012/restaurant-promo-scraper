@@ -9,7 +9,7 @@ from bs4 import BeautifulSoup
 import re
 
 class UniversalScraper:
-        def __init__(self, urls=None, file_path=None):
+    def __init__(self, urls=None, file_path=None):
         self.driver = self.setup_driver()
         self.urls = urls if urls else []
         self.file_path = file_path
