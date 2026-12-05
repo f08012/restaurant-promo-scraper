@@ -1,1 +1,0 @@
-# restaurant-promo-scraper
