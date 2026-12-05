@@ -112,11 +112,10 @@ python -m http.server 8000
 
 ## 開發過程遇到的問題
 
-<!-- 請依實際經驗修改；以下是從程式內容推測的方向，沒有的請刪掉 -->
 
-- **容器內 Chrome 與 ChromeDriver 版本不一致**：Dockerfile 改成先讀取已安裝的 Chrome 版本，再下載對應的 ChromeDriver。
-- **Cloud Run 環境沒有圖形介面**：使用 Headless 模式，並加上 `--no-sandbox`、`--disable-dev-shm-usage` 參數。
-- **網頁結構各不相同**：沒有針對單一網站寫規則，改用「article / main → 文字最多的區塊」的通用擷取方式。
+- **容器內 Chrome 與 ChromeDriver 版本不一致**：Dockerfile 改為先偵測映像中已安裝的 Chrome 版本，再下載對應版本的 ChromeDriver，避免硬編版本造成 driver 無法驅動 browser。
+- **Cloud Run 環境沒有圖形介面**：使用 Headless 模式，並加上 --no-sandbox、--disable-dev-shm-usage 等參數，讓 Chrome 能在無 GUI、容器化環境中穩定執行。
+- **網頁結構各不相同**：不針對單一網站寫死規則，而是採用通用擷取策略：優先找 article / main，若沒有或內容不足，再選取文字量最多的區塊作為正文。
 
 ## 限制
 
@@ -124,7 +123,7 @@ python -m http.server 8000
 - 每個網址的內容最多保留 2000 字。
 - 網址依序處理，數量多時回應時間會變長。
 - 沒有登入驗證，也沒有處理 robots.txt 與請求頻率限制。
-- 部署狀態：專題期間部署於 Google Cloud Run，目前已停止服務。<!-- 請依實際狀況修改 -->
+- 部署狀態：專題期間部署於 Google Cloud Run，目前已停止服務。
 
 ## AI 使用說明
 
