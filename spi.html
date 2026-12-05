@@ -141,23 +141,6 @@
     <script>
         const API_URL = '輸入API位置';
 
-        async function scrapeViaJSON() {
-            const input = document.getElementById('urls').value;
-            const urls = input.split(',').map(url => url.trim()).filter(url => url);
-            if (urls.length === 0) {
-                alert('請輸入至少一個有效的 URL');
-                return;
-            }
-            await sendRequest({ urls });
-        }
-
-        async function scrapeViaFile() {
-            const fileInput = document.getElementById('fileInput');
-            const file = fileInput.files[0];
-            if (!file) {
-                alert('請選擇一個 .txt 檔案');
-                return;
-            }
 
             const text = await file.text();
             const urls = text.split(/\r?\n/).map(url => url.trim()).filter(url => url);
@@ -170,41 +153,31 @@
         }
 
         async function sendRequest(data) {
-            try {
+              try {
                 const response = await fetch(API_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(data)
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(data)
                 });
-
+            
                 const raw = await response.text();
                 let output = '';
-
+            
                 try {
-                    const result = JSON.parse(raw);
-                    output = extractTextFromResult(result) || '(沒有解析到內容)';
+                  const result = JSON.parse(raw);
+                  // 直接將 JSON 格式化為易讀的字串顯示
+                  output = JSON.stringify(result, null, 2);
                 } catch (e) {
-                    output = raw; // 若不是 JSON，直接顯示純文字
+                  output = raw; // 若不是 JSON，直接顯示純文字
                 }
-
+            
                 document.getElementById('result').textContent = output;
                 document.getElementById('error').textContent = '';
-            } catch (error) {
+              } catch (error) {
                 document.getElementById('error').textContent = '發生錯誤：' + error.message;
+              }
             }
-        }
-
-        function extractTextFromResult(result) {
-            let textOutput = '';
-            if (result && result.results && result.results["結果"]) {
-                for (const item of result.results["結果"]) {
-                    if (item.內容) {
-                        textOutput += item.內容 + '\n\n';
-                    }
-                }
-            }
-            return textOutput.trim();
-        }
+        
         // 輔助功能：localStorage 儲存與讀取
         const STORAGE_KEY = 'saved_urls';
 
