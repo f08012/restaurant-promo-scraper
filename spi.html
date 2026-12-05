@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8" />
+    <title>網頁資料擷取工具（文字內容解析）</title>
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f9f9f9;
+            margin: 40px;
+            color: #333;
+            max-width: 700px;
+        }
+
+        h2, h3 {
+            color: #007BFF;
+        }
+
+        .section {
+            background: #fff;
+            border-radius: 8px;
+            padding: 20px 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        input[type="text"], input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        button {
+            padding: 10px 20px;
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+            button:hover {
+                background-color: #0056b3;
+            }
+
+        #result {
+            white-space: pre-wrap;
+            background: #eef;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: monospace;
+            max-height: 400px;
+            overflow-y: auto;
+            min-height: 100px;
+            margin-top: 20px;
+        }
+
+        #error {
+            color: red;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        #notepad {
+            position: fixed;
+            top: 40px;
+            right: 40px;
+            width: 300px;
+            background: #fff;
+            border: 1px solid #ccc;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            font-size: 14px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        #notepad h3 {
+            margin-top: 0;
+        }
+
+        #notepadList {
+            list-style: none;
+            padding: 0;
+        }
+
+        #notepadList li {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            border-bottom: 1px dashed #ccc;
+            padding-bottom: 4px;
+        }
+
+        #notepadList li button {
+            background: red;
+            color: white;
+            border: none;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h2>網頁資料擷取工具</h2>
+
+    <!-- 輸入 URL -->
+    <div class="section">
+        <h3>輸入 URL（用逗號分隔）:</h3>
+        <input type="text" id="urls" placeholder="https://example.com, https://example.org">
+        <button onclick="scrapeViaJSON()">提交</button>
+    </div>
+
+    <!-- 上傳 TXT 檔案 -->
+    <div class="section">
+        <h3>或上傳 TXT 檔案：</h3>
+        <input type="file" id="fileInput" accept=".txt">
+        <button onclick="scrapeViaFile()">上傳並執行</button>
+    </div>
+
+    <!-- 結果區 -->
+    <div id="result">尚未執行任何操作</div>
+    <div id="error"></div>
+
+    <!-- 筆記本 -->
+    <div id="notepad">
+    <h3>URL 記事本</h3>
+    <ul id="notepadList"></ul>
+    <button onclick="submitFromNotepad()">從記事本提交</button>
+</div>
+    <script>
+        const API_URL = 'https://spider-service-835199014435.asia-east1.run.app/scrape';
+
+        async function scrapeViaJSON() {
+            const input = document.getElementById('urls').value;
+            const urls = input.split(',').map(url => url.trim()).filter(url => url);
+            if (urls.length === 0) {
+                alert('請輸入至少一個有效的 URL');
+                return;
+            }
+            await sendRequest({ urls });
+        }
+
+        async function scrapeViaFile() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            if (!file) {
+                alert('請選擇一個 .txt 檔案');
+                return;
+            }
+
+            const text = await file.text();
+            const urls = text.split(/\r?\n/).map(url => url.trim()).filter(url => url);
+            if (urls.length === 0) {
+                alert('TXT 檔案中沒有有效的 URL');
+                return;
+            }
+
+            await sendRequest({ urls });
+        }
+
+        async function sendRequest(data) {
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const raw = await response.text();
+                let output = '';
+
+                try {
+                    const result = JSON.parse(raw);
+                    output = extractTextFromResult(result) || '(沒有解析到內容)';
+                } catch (e) {
+                    output = raw; // 若不是 JSON，直接顯示純文字
+                }
+
+                document.getElementById('result').textContent = output;
+                document.getElementById('error').textContent = '';
+            } catch (error) {
+                document.getElementById('error').textContent = '發生錯誤：' + error.message;
+            }
+        }
+
+        function extractTextFromResult(result) {
+            let textOutput = '';
+            if (result && result.results && result.results["結果"]) {
+                for (const item of result.results["結果"]) {
+                    if (item.內容) {
+                        textOutput += item.內容 + '\n\n';
+                    }
+                }
+            }
+            return textOutput.trim();
+        }
+        // 輔助功能：localStorage 儲存與讀取
+        const STORAGE_KEY = 'saved_urls';
+
+        function saveToNotepad(urls) {
+            const saved = loadFromNotepad();
+            const combined = Array.from(new Set([...saved, ...urls])); // 去重
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(combined));
+            renderNotepad();
+        }
+
+        function loadFromNotepad() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            return raw ? JSON.parse(raw) : [];
+        }
+
+        function deleteFromNotepad(url) {
+            const saved = loadFromNotepad().filter(item => item !== url);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+            renderNotepad();
+        }
+
+        function renderNotepad() {
+            const list = document.getElementById('notepadList');
+            list.innerHTML = '';
+            const urls = loadFromNotepad();
+            for (const url of urls) {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <span style="word-break: break-all; flex: 1;">${url}</span>
+                    <button onclick="deleteFromNotepad('${url}')">刪除</button>
+                `;
+                list.appendChild(li);
+            }
+        }
+
+        async function submitFromNotepad() {
+            const urls = loadFromNotepad();
+            if (urls.length === 0) {
+                alert('記事本中沒有 URL');
+                return;
+            }
+            await sendRequest({ urls });
+        }
+
+        // 修改現有函式，讓輸入時自動儲存
+        async function scrapeViaJSON() {
+            const input = document.getElementById('urls').value;
+            const urls = input.split(',').map(url => url.trim()).filter(url => url);
+            if (urls.length === 0) {
+                alert('請輸入至少一個有效的 URL');
+                return;
+            }
+            saveToNotepad(urls);
+            await sendRequest({ urls });
+        }
+
+        async function scrapeViaFile() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            if (!file) {
+                alert('請選擇一個 .txt 檔案');
+                return;
+            }
+
+            const text = await file.text();
+            const urls = text.split(/\r?\n/).map(url => url.trim()).filter(url => url);
+            if (urls.length === 0) {
+                alert('TXT 檔案中沒有有效的 URL');
+                return;
+            }
+
+            saveToNotepad(urls);
+            await sendRequest({ urls });
+        }
+
+        // 初始化
+        window.addEventListener('DOMContentLoaded', () => {
+            renderNotepad();
+        });
+    </script>
+</body>
+</html>
