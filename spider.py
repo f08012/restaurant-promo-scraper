@@ -69,7 +69,7 @@ class UniversalScraper:
             )
             
             soup = BeautifulSoup(self.driver.page_source, 'html.parser')
-            title = soup.title.string if soup.title else "無標題"
+            title = soup.title.string.strip() if soup.title and soup.title.string else "無標題"
             content = self._extract_content(soup)
             
             # 只保留核心字段
